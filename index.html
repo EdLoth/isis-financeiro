@@ -4,10 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.png">
-<meta name="theme-color" content="#173d30">
+<meta name="theme-color" content="#174b50">
 <title>Meu Mês · Finanças da Isis</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#172f26;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 22px 48px}header,.line,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #dcded2;padding-bottom:18px}.brand{font-weight:800;font-size:20px}.mark{display:inline-grid;place-items:center;width:34px;height:34px;background:#dcebbd;border-radius:10px;margin-right:7px}.tag,.badge{background:#e8eadf;padding:5px 10px;border-radius:20px;font-size:12px}h1{font:normal clamp(38px,7vw,68px)/1 Georgia;margin:24px 0 10px;letter-spacing:-.05em}h2{font-size:19px;margin:0 0 14px}p{margin:0;color:#546559}.month{flex-wrap:wrap;margin-bottom:22px}select,input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #ced6c8;background:white;color:inherit}button{cursor:pointer;font-weight:650}.primary{background:#d9f0a4;border-color:#d9f0a4}.hero{background:#173d30;border-radius:24px;color:#fff;padding:26px;margin-bottom:12px}.hero p{color:#d4e8d7}.hero strong{display:block;color:#e0f5b2;font-size:clamp(35px,8vw,61px);letter-spacing:-.055em;margin:4px 0 10px}.stats,.panels{display:grid;gap:12px}.stats{grid-template-columns:repeat(3,1fr)}.panels{grid-template-columns:1.5fr 1fr}.card{padding:17px;background:#fff;border:1px solid #e1e4d8;border-radius:17px}.stats strong{display:block;margin-top:6px;font-size:clamp(15px,3vw,25px)}.actions{justify-content:flex-start;margin:18px 0;flex-wrap:wrap}.row{border-top:1px solid #e6e9e1;padding:12px 0}.row:last-child{padding-bottom:0}.row small{display:block;color:#536458;margin-top:4px}.right{text-align:right;flex-shrink:0}.right button{display:block;margin:5px 0 0 auto;font-size:12px;padding:6px 8px}.ok{background:#e5f3de}.pending{background:#fff0d2}dialog{border:1px solid #dce3d6;border-radius:18px;width:min(92vw,410px);padding:22px;color:inherit}dialog::backdrop{background:#132a23aa}label{display:grid;gap:5px;margin:12px 0}footer{margin-top:18px;color:#546559;font-size:13px}@media(max-width:650px){.panels{grid-template-columns:1fr}.stats{gap:6px}.stats .card{padding:10px}.stats small{display:block}}
+*{box-sizing:border-box}body{margin:0;background:#f1faf9;color:#173b3e;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 22px 48px}header,.line,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #cce3e2;padding-bottom:18px}.brand{font-weight:800;font-size:20px}.mark{display:inline-grid;place-items:center;width:34px;height:34px;background:#b5ebe7;border-radius:10px;margin-right:7px}.tag,.badge{background:#e1f3f2;padding:5px 10px;border-radius:20px;font-size:12px}h1{font:normal clamp(38px,7vw,68px)/1 Georgia;margin:24px 0 10px;letter-spacing:-.05em}h2{font-size:19px;margin:0 0 14px}p{margin:0;color:#47666a}.month{flex-wrap:wrap;margin-bottom:22px}select,input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #c2dbdc;background:white;color:inherit}button{cursor:pointer;font-weight:650}.primary{background:#81d8d0;border-color:#81d8d0}.hero{background:#174b50;border-radius:24px;color:#fff;padding:26px;margin-bottom:12px}.hero p{color:#d1eeed}.hero strong{display:block;color:#81d8d0;font-size:clamp(35px,8vw,61px);letter-spacing:-.055em;margin:4px 0 10px}.stats,.panels{display:grid;gap:12px}.stats{grid-template-columns:repeat(3,1fr)}.panels{grid-template-columns:1.5fr 1fr}.card{padding:17px;background:#fff;border:1px solid #d6e8e8;border-radius:17px}.stats strong{display:block;margin-top:6px;font-size:clamp(15px,3vw,25px)}.actions{justify-content:flex-start;margin:18px 0;flex-wrap:wrap}.row{border-top:1px solid #dfeded;padding:12px 0}.row:last-child{padding-bottom:0}.row small{display:block;color:#47666a;margin-top:4px}.right{text-align:right;flex-shrink:0}.right button{display:block;margin:5px 0 0 auto;font-size:12px;padding:6px 8px}.entry-details{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+.entry-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e1f3f2;font-size:18px}
+.entry-date{font-weight:400}dialog{border:1px solid #cce3e2;border-radius:18px;width:min(92vw,410px);padding:22px;color:inherit}dialog::backdrop{background:#122f35aa}label{display:grid;gap:5px;margin:12px 0}footer{margin-top:18px;color:#47666a;font-size:13px}@media(max-width:650px){.panels{grid-template-columns:1fr}.stats{gap:6px}.stats .card{padding:10px}.stats small{display:block}}
 </style>
 <main>
 <header><div class="brand"><span class="mark" aria-hidden="true">↗</span>Meu Mês</div><button id="connect">Conectar GitHub</button></header>
@@ -84,16 +86,34 @@ function element(tag, value, css) {
   if (css) node.className = css;
   return node;
 }
+const entryIcons = [
+  [/\b(aluguel|condominio|moradia)\b/, '🏠'],
+  [/\b(internet|wifi|telefone)\b/, '📶'],
+  [/\b(energia|luz|eletricidade)\b/, '⚡'],
+  [/\b(mercado|supermercado|feira)\b/, '🛒'],
+  [/\b(transporte|uber|combustivel|gasolina)\b/, '🚗'],
+  [/\b(farmacia|medicamento|consulta)\b/, '🩺'],
+  [/\b(auxilio|beneficio)\b/, '🤝'],
+  [/\b(diaria|diarias|salario|freelance)\b/, '💼'],
+];
 function drawList(id, items, income) {
   const list = byId(id);
   list.replaceChildren();
   if (!items.length) list.append(element('p','Nenhum lançamento neste mês.'));
   for (const item of items) {
     const row = element('div','','row');
-    const details = element('div','');
+    const details = element('div','','entry-details');
+    const description = item.description.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const category = entryIcons.find(([pattern]) => pattern.test(description));
+    const icon = element('span',category?.[1] ?? (income ? '💰' : '🧾'),'entry-icon');
+    icon.setAttribute('aria-hidden','true');
+    const entryText = element('div','');
     const date = item.date.slice(8)+'/'+item.date.slice(5,7);
     const status = item.done ? (income ? 'Recebida' : 'Paga') : (income ? 'Prevista' : 'Pendente');
-    details.append(element('strong',item.description),element('small',date+' · '+status,item.done?'ok':'pending'));
+    const metadata = element('small','');
+    metadata.append(element('span',date,'entry-date'),' · '+status);
+    entryText.append(element('strong',item.description),metadata);
+    details.append(icon,entryText);
     const right = element('div','','right');
     const button = element('button',item.done?'Desfazer':(income?'Marcar recebida':'Marcar paga'));
     button.setAttribute('aria-label',button.textContent+' · '+item.description);
