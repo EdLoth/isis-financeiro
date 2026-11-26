@@ -124,6 +124,8 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .row.done .txt strong{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#9bb8ba}
 .swatch{flex:0 0 36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff}
 .swatchwrap{flex:0 0 44px;display:grid;place-items:center}
+.mvdot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.mvdot svg{width:18px;height:18px;stroke-width:2.4}
 
 /* caixinhas */
 .chart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;height:90px}
@@ -143,12 +145,15 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .duo{display:grid;gap:12px}
 @media(min-width:760px){.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .pie{display:grid;justify-items:center;gap:14px;padding:4px 12px 12px}
-.pie svg{width:min(220px,70vw);height:auto;aspect-ratio:1;display:block;max-width:100%}
-.pie svg circle.seg{cursor:pointer;transition:opacity .15s}
-.pie svg text{pointer-events:none}
-.pie .c1{font:900 6.5px var(--font);fill:var(--ink)}
-.pie .c1.money{font-size:4.4px}
-.pie .c2{font:700 3.1px var(--font);fill:var(--muted)}
+.donut{position:relative;width:min(230px,72vw);aspect-ratio:1;max-width:100%}
+.donut svg{width:100%;height:100%;display:block;overflow:visible}
+.donut .seg{cursor:pointer;stroke:var(--surface);stroke-width:.5;transition:opacity .15s,transform .15s;transform-origin:22px 22px}
+.donut .seg.dim{opacity:.28}
+.dcenter{position:absolute;inset:24%;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;gap:1px}
+.dcenter b{font-size:28px;font-weight:900;line-height:1.05;letter-spacing:-.02em}
+.dcenter b.total{font-size:19px}
+.dcenter span{font-size:13px;font-weight:800;color:var(--muted);line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.dcenter small{font-size:13px;font-weight:800}
 .legend{display:grid;gap:4px;width:100%}
 .legend button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:none;border-radius:12px;padding:8px 10px;text-align:left;font-size:14.5px;font-weight:800;transition:opacity .15s}
 .legend button:hover,.legend button[aria-pressed=true]{background:var(--tiffany-wash)}
@@ -181,40 +186,47 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .add svg{width:28px;height:28px;stroke-width:2.6}
 
 /* folhas de edição */
-dialog{border:0;padding:0;overflow-x:hidden;background:var(--surface);color:var(--ink);width:100%;max-width:460px;border-radius:26px 26px 0 0;margin:auto auto 0;max-height:92dvh}
+dialog{border:0;padding:0;overflow-x:hidden;overscroll-behavior:contain;background:var(--surface);color:var(--ink);width:100%;max-width:460px;border-radius:26px 26px 0 0;margin:auto auto 0;max-height:92dvh}
 dialog::backdrop{background:rgba(8,30,33,.5)}
 dialog[open]{animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 @media(min-width:600px){dialog{border-radius:26px;margin:auto}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}.bar i{transition:none}}
-.sheet{grid-template-columns:minmax(0,1fr);padding:10px 20px calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:14px}
+.sheet{grid-template-columns:minmax(0,1fr);padding:8px 18px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
 .sheet p{margin:0;color:var(--muted);font-weight:600;font-size:14.5px}
 .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
-.sheet h2{margin:0;font-size:22px}
+.sheet h2{margin:0;font-size:20px;line-height:1.2}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--tiffany-soft);border-radius:14px;padding:4px;gap:4px}
-.seg button{border:0;background:none;padding:10px 6px;border-radius:11px;font-weight:800;font-size:14px}
+.seg button{border:0;background:none;padding:9px 6px;border-radius:11px;font-weight:800;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
+.chips{overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}
+.chips::-webkit-scrollbar{display:none}
+.chiprow,.boxchips{display:flex;gap:6px;width:max-content}
+
+.chips button{white-space:nowrap;border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 12px;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center}
 .chips button i{width:10px;height:10px;border-radius:50%}
 .chips button[aria-pressed=true]{border-color:var(--deep);background:var(--tiffany-wash)}
 .colors{display:flex;gap:8px;flex-wrap:wrap}
 .colors button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0}
 .colors button[aria-pressed=true]{border-color:var(--ink)}
-.field{display:grid;gap:6px;font-size:13.5px;font-weight:800;color:var(--muted)}
-.field input,.field select{width:100%;min-width:0;font-size:16px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
-.money{font-size:28px!important;font-weight:900!important}
+.field{display:grid;gap:4px;font-size:13px;font-weight:800;color:var(--muted);min-width:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.pair:has(#stateField[hidden]):has(#dirField[hidden]){grid-template-columns:minmax(0,1fr)}
+.field input,.field select{width:100%;min-width:0;font-size:16px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.money{font-size:24px!important;font-weight:900!important;padding-block:8px!important}
 .repeat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14.5px;color:var(--ink);font-weight:700}
 .repeat input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}
 .repeat select{font-size:14px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.parcel{display:grid;gap:10px;background:var(--tiffany-wash);border:1px solid var(--line);border-radius:14px;padding:12px}
-.parcel label{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14.5px}
-.parcel input{width:80px;font-size:16px;font-weight:800;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
-.parcel p{color:var(--ok);font-weight:800}
+.parcel{display:grid;gap:6px}
+.prow{display:flex;gap:8px;align-items:center}
+.pcount{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;flex:none}
+.pcount input{width:58px;font-size:16px;font-weight:800;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center}
+.prow .seg{flex:1}
+.parcel p{color:var(--ok);font-weight:800;font-size:13.5px;margin:0}
 .chip.part{background:var(--sky);color:var(--sky-ink)}
 .btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .btns .grow{flex:1}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:13px 16px;font-weight:800}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:11px 16px;font-weight:800}
 .btn.primary{background:var(--deep);border-color:var(--deep);color:var(--on-deep)}
 .btn.danger{color:var(--danger);border-color:transparent;background:none;padding-inline:6px}
 .btn.danger.confirm{background:var(--danger-soft)}
@@ -270,7 +282,7 @@ dialog[open]{animation:up .22s ease-out}
       <div><div class="label"><span class="bubble"><svg class="i"><use href="#i-jar"/></svg></span>Saldo de todas as caixinhas</div>
         <div class="big num" id="boxTotal"></div></div>
       <div><div class="chart" id="chart" role="group" aria-label="Saldo das caixinhas mês a mês"></div>
-        <div class="chartlabels"><span id="chartStart"></span><span>toque num mês</span><span id="chartEnd"></span></div></div>
+        <div class="chartlabels"><span id="chartStart"></span><span>toque num mês para abrir</span><span id="chartEnd"></span></div></div>
       <div class="chartinfo" id="chartInfo" aria-live="polite"></div>
     </section>
     <div class="duo">
@@ -297,22 +309,25 @@ dialog[open]{animation:up .22s ease-out}
     <button type="button" data-type="expense">Gasto</button>
     <button type="button" data-type="investment">Caixinha</button>
   </div>
-  <div class="field" id="boxPickField">Caixinha<div class="chips" id="boxPick"></div></div>
-  <div class="field" id="dirField">Movimento<div class="seg" id="dirSeg" role="group" aria-label="Movimento">
-    <button type="button" data-dir="in">Guardar</button><button type="button" data-dir="out">Resgatar</button></div></div>
+  <div class="chips" id="boxPickField" role="group" aria-label="Caixinha"><div class="chiprow" id="boxPick"></div></div>
   <label class="field"><span id="amountLabel">Valor</span><input class="money num" id="amount" inputmode="numeric" autocomplete="off" value="R$ 0,00"></label>
   <label class="field">Descrição<input id="description" maxlength="80" autocomplete="off"></label>
-  <label class="field">Data<input type="date" id="date" required></label>
-  <div class="field" id="stateField">Situação<div class="seg" id="stateSeg" role="group" aria-label="Situação">
-    <button type="button" data-done="false"></button><button type="button" data-done="true"></button></div></div>
-  <div class="field" id="repeatField">Repetição<div class="seg" id="repeatSeg" role="group" aria-label="Repetição">
+  <div class="pair">
+    <label class="field">Data<input type="date" id="date" required></label>
+    <div class="field" id="stateField">Situação<div class="seg" id="stateSeg" role="group" aria-label="Situação">
+      <button type="button" data-done="false"></button><button type="button" data-done="true"></button></div></div>
+    <div class="field" id="dirField">Movimento<div class="seg" id="dirSeg" role="group" aria-label="Movimento">
+      <button type="button" data-dir="in">Guardar</button><button type="button" data-dir="out">Resgatar</button></div></div>
+  </div>
+  <div id="repeatField"><div class="seg" id="repeatSeg" role="group" aria-label="Repetição">
     <button type="button" data-rep="once">Uma vez</button><button type="button" data-rep="monthly">Todo mês</button><button type="button" data-rep="parcel">Parcelado</button></div></div>
-  <div class="repeat" id="monthlyRow"><label for="repeatUntil">Repetir todo mês até</label>
-    <select id="repeatUntil"></select></div>
+  <div class="repeat" id="monthlyRow"><label for="repeatUntil">Repetir até</label><select id="repeatUntil"></select></div>
   <div class="parcel" id="parcelRow">
-    <label for="parcels">Quantas parcelas?<input type="number" id="parcels" min="2" max="60" value="2" inputmode="numeric"></label>
-    <div class="seg" id="parcelMode" role="group" aria-label="O valor informado é">
-      <button type="button" data-mode="total">Valor total</button><button type="button" data-mode="each">Valor da parcela</button></div>
+    <div class="prow">
+      <label class="pcount"><input type="number" id="parcels" min="2" max="60" value="2" inputmode="numeric" aria-label="Número de parcelas">parcelas</label>
+      <div class="seg" id="parcelMode" role="group" aria-label="O valor informado é">
+        <button type="button" data-mode="total">Valor total</button><button type="button" data-mode="each">Por parcela</button></div>
+    </div>
     <p id="parcelHint" aria-live="polite"></p>
   </div>
   <div class="btns">
@@ -456,7 +471,7 @@ function rowFor(it){
   const row = el('div','row'+(it.done&&it.type==='expense'?' done':''));
   const b = box ? allBoxes().find(x=>x.id===boxIdOf(it)) : null;
   if (box) {
-    const sw = el('span','swatch'); sw.style.background=b?.color??'#999'; sw.append(svgIcon(dirOf(it)==='out'?'i-up':'i-down'));
+    const sw = el('span','mvdot'); sw.style.background=b?.color??'#999'; sw.append(svgIcon(dirOf(it)==='out'?'i-up':'i-down'));
     const wrap = el('div','swatchwrap'); wrap.append(sw); row.append(wrap);
   } else {
     const check = el('button','check');
@@ -557,7 +572,8 @@ function renderBoxes(m, cur){
     b.setAttribute('aria-label', `${monthLabel(k)}: saldo ${money(series[i])}`);
     b.addEventListener('pointerenter', e => { if (e.pointerType==='mouse') showChart(k); });
     b.addEventListener('focus', () => showChart(k));
-    b.onclick = () => { chartSel = k; showChart(k); };
+    b.setAttribute('aria-pressed', String(k===m));
+    b.onclick = () => { if (k===monthSel.value) return; monthSel.value = k; render(); };
     return b;
   });
   const chart = $('chart'); chart.replaceChildren(...bars);
@@ -569,44 +585,48 @@ function renderBoxes(m, cur){
   $('boxCount').textContent = boxes.length ? boxes.length+(boxes.length===1?' caixinha':' caixinhas') : '';
   const pos = bals.filter(x=>x.v>0), posTotal = pos.reduce((t,x)=>t+x.v,0);
   if (!pos.length) { pie.append(el('p','empty','O gráfico aparece quando houver dinheiro guardado.')); return finishBoxes(m,cur,bals); }
-  const svg = svgEl('svg',{viewBox:'0 0 42 42',role:'img','aria-label':'Divisão do saldo: '+pos.map(x=>`${x.b.name} ${Math.round(x.v/posTotal*100)}%`).join(', ')});
-  svg.append(svgEl('circle',{cx:21,cy:21,r:15.915,fill:'none',stroke:'#e0f4f2','stroke-width':7}));
-  let acc = 0; const gap = pos.length>1 ? .8 : 0; const segs = [];
+  // fatias desenhadas como caminhos (anel), centro em HTML: renderiza igual em qualquer navegador
+  const C = 22, R = 21, r = 13;
+  const pt = (ang,rad) => (C+rad*Math.cos(ang)).toFixed(3)+' '+(C+rad*Math.sin(ang)).toFixed(3);
+  const slice = (a0,a1) => { const large = a1-a0 > Math.PI ? 1 : 0;
+    return `M${pt(a0,R)}A${R} ${R} 0 ${large} 1 ${pt(a1,R)}L${pt(a1,r)}A${r} ${r} 0 ${large} 0 ${pt(a0,r)}Z`; };
+  const wrapEl = el('div','donut');
+  const svg = svgEl('svg',{viewBox:'0 0 44 44',role:'img','aria-label':'Divisão do saldo: '+pos.map(x=>`${x.b.name} ${Math.round(x.v/posTotal*100)}%`).join(', ')});
+  const segs = []; let ang = -Math.PI/2;
   for (const x of pos) {
-    const pct = x.v/posTotal*100, len = Math.max(pct-gap,0);
-    const c = svgEl('circle',{cx:21,cy:21,r:15.915,fill:'none',stroke:x.b.color,'stroke-width':7,'stroke-dasharray':`${len} ${100-len}`,'stroke-dashoffset':25-acc,class:'seg'});
-    c.dataset.id = x.b.id;
-    c.addEventListener('pointerenter', e => { if (e.pointerType==='mouse') pieShow(x.b.id); });
-    c.addEventListener('click', () => { pieSel = pieSel===x.b.id ? null : x.b.id; pieShow(pieSel); });
-    svg.append(c); segs.push(c); acc += pct;
+    const sweep = x.v/posTotal*2*Math.PI;
+    const d = pos.length===1 ? slice(-Math.PI/2,Math.PI/2)+slice(Math.PI/2,3*Math.PI/2) : slice(ang, ang+sweep);
+    const path = svgEl('path',{d, fill:x.b.color, class:'seg'});
+    path.dataset.id = x.b.id;
+    path.addEventListener('pointerenter', e => { if (e.pointerType==='mouse') pieShow(x.b.id); });
+    path.addEventListener('click', () => { pieSel = pieSel===x.b.id ? null : x.b.id; pieShow(pieSel); });
+    svg.append(path); segs.push(path); ang += sweep;
   }
   svg.addEventListener('pointerleave', e => { if (e.pointerType==='mouse') pieShow(pieSel); });
-  const t1 = svgEl('text',{x:21,y:21,'text-anchor':'middle',class:'c1'});
-  const t2 = svgEl('text',{x:21,y:25.6,'text-anchor':'middle',class:'c2'});
-  const t3 = svgEl('text',{x:21,y:29.4,'text-anchor':'middle',class:'c2'});
-  svg.append(t1,t2,t3);
+  const center = el('div','dcenter'), cBig = el('b','num'), cName = el('span'), cVal = el('small','num');
+  center.append(cBig,cName,cVal); wrapEl.append(svg,center);
   const legend = el('div','legend'), rows = [];
   for (const x of bals) {
-    const r = el('button'); r.type = 'button'; r.dataset.id = x.b.id;
+    const row = el('button'); row.type = 'button'; row.dataset.id = x.b.id;
     const sw = el('i'); sw.style.background = x.b.color;
     const name = el('span'); name.append(x.b.name, el('small',null, x.v>0 ? Math.round(x.v/posTotal*100)+'% do total' : 'sem saldo'));
-    r.append(sw, name, el('span','lv num',money(x.v)));
-    r.addEventListener('pointerenter', e => { if (e.pointerType==='mouse') pieShow(x.b.id); });
-    r.addEventListener('pointerleave', e => { if (e.pointerType==='mouse') pieShow(pieSel); });
-    r.onclick = () => { pieSel = pieSel===x.b.id ? null : x.b.id; pieShow(pieSel); };
-    legend.append(r); rows.push(r);
+    row.append(sw, name, el('span','lv num',money(x.v)));
+    row.addEventListener('pointerenter', e => { if (e.pointerType==='mouse') pieShow(x.b.id); });
+    row.addEventListener('pointerleave', e => { if (e.pointerType==='mouse') pieShow(pieSel); });
+    row.onclick = () => { pieSel = pieSel===x.b.id ? null : x.b.id; pieShow(pieSel); };
+    legend.append(row); rows.push(row);
   }
   function pieShow(id){
     const x = bals.find(y=>y.b.id===id);
-    segs.forEach(s => s.style.opacity = id && s.dataset.id!==id ? .3 : 1);
-    rows.forEach(r => { r.classList.toggle('fade', !!id && r.dataset.id!==id); r.setAttribute('aria-pressed', String(r.dataset.id===pieSel)); });
-    if (!x) { t1.setAttribute('class','c1 money'); t1.textContent = money(posTotal); t2.textContent = 'no total'; t3.textContent = 'toque numa cor'; return; }
-    t1.setAttribute('class','c1'); t1.textContent = (x.v>0 ? Math.round(x.v/posTotal*100) : 0)+'%';
-    t2.textContent = x.b.name.length>13 ? (x.b.name.split(' ')[0].length<=13 ? x.b.name.split(' ')[0] : x.b.name.slice(0,12)+'…') : x.b.name; t3.textContent = money(x.v);
+    segs.forEach(sg => sg.classList.toggle('dim', !!id && sg.dataset.id!==id));
+    rows.forEach(rw => { rw.classList.toggle('fade', !!id && rw.dataset.id!==id); rw.setAttribute('aria-pressed', String(rw.dataset.id===pieSel)); });
+    if (!x) { cBig.className = 'num total'; cBig.textContent = money(posTotal); cName.textContent = 'no total'; cVal.textContent = ''; return; }
+    cBig.className = 'num'; cBig.textContent = (x.v>0 ? Math.round(x.v/posTotal*100) : 0)+'%';
+    cName.textContent = x.b.name; cVal.textContent = money(x.v);
   }
   if (pieSel && !bals.some(y=>y.b.id===pieSel)) pieSel = null;
   pieShow(pieSel);
-  pie.append(svg,legend);
+  pie.append(wrapEl,legend);
   finishBoxes(m,cur,bals);
 }
 function showChart(k){
