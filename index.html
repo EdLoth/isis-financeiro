@@ -10,14 +10,24 @@
 *{box-sizing:border-box}body{margin:0;background:#f1faf9;color:#173b3e;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 22px 48px}header,.line,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #cce3e2;padding-bottom:18px}.brand{font-weight:800;font-size:20px}.mark{display:inline-grid;place-items:center;width:34px;height:34px;background:#b5ebe7;border-radius:10px;margin-right:7px}.tag,.badge{background:#e1f3f2;padding:5px 10px;border-radius:20px;font-size:12px}h1{font:normal clamp(38px,7vw,68px)/1 Georgia;margin:24px 0 10px;letter-spacing:-.05em}h2{font-size:19px;margin:0 0 14px}p{margin:0;color:#47666a}.month{flex-wrap:wrap;margin-bottom:22px}select,input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #c2dbdc;background:white;color:inherit}button{cursor:pointer;font-weight:650}.primary{background:#81d8d0;border-color:#81d8d0}.hero{background:#174b50;border-radius:24px;color:#fff;padding:26px;margin-bottom:12px}.hero p{color:#d1eeed}.hero strong{display:block;color:#81d8d0;font-size:clamp(35px,8vw,61px);letter-spacing:-.055em;margin:4px 0 10px}.stats,.panels{display:grid;gap:12px}.stats{grid-template-columns:repeat(3,1fr)}.panels{grid-template-columns:1.5fr 1fr}.card{padding:17px;background:#fff;border:1px solid #d6e8e8;border-radius:17px}.stats strong{display:block;margin-top:6px;font-size:clamp(15px,3vw,25px)}.actions{justify-content:flex-start;margin:18px 0;flex-wrap:wrap}.row{border-top:1px solid #dfeded;padding:12px 0}.row:last-child{padding-bottom:0}.row small{display:block;color:#47666a;margin-top:4px}.right{text-align:right;flex-shrink:0}.right button{display:block;margin:5px 0 0 auto;font-size:12px;padding:6px 8px}.entry-details{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
 .entry-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e1f3f2;font-size:18px}
 .entry-date{font-weight:400}dialog{border:1px solid #cce3e2;border-radius:18px;width:min(92vw,410px);padding:22px;color:inherit}dialog::backdrop{background:#122f35aa}label{display:grid;gap:5px;margin:12px 0}footer{margin-top:18px;color:#47666a;font-size:13px}@media(max-width:650px){.panels{grid-template-columns:1fr}.stats{gap:6px}.stats .card{padding:10px}.stats small{display:block}}
+.hero{background:#eaf5fc;color:#173b54}.hero p,.hero strong{color:inherit}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:651px){#monthView .stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+nav.actions button[aria-pressed=true]{background:#81d8d0;border-color:#81d8d0}
+.entry-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:5px}
+.entry-actions button{margin:0}.entry-actions input{width:18px;height:18px;margin:0;accent-color:#237982}
+#investmentView .card{margin-top:12px}label[hidden]{display:none}
 </style>
 <main>
 <header><div class="brand"><span class="mark" aria-hidden="true">↗</span>Meu Mês</div><button id="connect">Conectar GitHub</button></header>
 <div class="line month"><div><h1>Finanças da Isis</h1><p>Organize suas contas e acompanhe o que falta pagar.</p></div><select id="month" aria-label="Mês do painel"></select></div>
-<section class="hero"><p>Saldo projetado do mês</p><strong id="balance"></strong><p>Entradas recebidas e previstas menos todas as despesas do mês.</p></section>
+<nav class="actions" aria-label="Seções"><button id="showMonth" aria-pressed="true" aria-controls="monthView">Meu mês</button><button id="showInvestments" aria-pressed="false" aria-controls="investmentView">Investimentos</button></nav>
+<div id="monthView">
+<section class="hero"><p>Despesas do mês</p><strong id="expenseTotal"></strong></section>
 <div class="stats">
 <div class="card"><small>Despesas pagas</small><strong id="paid"></strong></div>
 <div class="card"><small>Falta pagar</small><strong id="pending"></strong></div>
+<div class="card"><small>Saldo projetado</small><strong id="balance"></strong></div>
 <div class="card"><small>Entradas previstas</small><strong id="forecast"></strong></div>
 </div>
 <div class="actions"><button class="primary" id="addExpense">＋ Registrar gasto</button><button id="addIncome">＋ Registrar entrada</button></div>
@@ -25,10 +35,20 @@
 <section class="card"><h2>Despesas do mês</h2><div id="expenses"></div></section>
 <section class="card"><h2>Entradas do mês</h2><div id="incomes"></div></section>
 </div>
+</div>
+<section id="investmentView" hidden>
+<div class="stats">
+<div class="card"><small>Aportes do mês</small><strong id="investmentTotal"></strong></div>
+<div class="card"><small>Aportado para a reserva até este mês</small><strong id="reserveTotal"></strong></div>
+</div>
+<div class="actions"><button class="primary" id="addInvestment">＋ Registrar aporte</button></div>
+<section class="card"><h2>Aportes do mês</h2><div id="investments"></div></section>
+</section>
 <footer id="notice" role="status">Modo demonstração · dados fictícios.</footer>
 </main>
 <dialog id="editor"><form id="entryForm"><h2 id="formTitle"></h2>
 <label>Descrição<input name="description" required maxlength="80"></label>
+<label id="destinationField" hidden>Destino<select name="destination"><option value="reserve">Reserva</option><option value="investment">Outro investimento</option></select></label>
 <label>Valor em reais<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
 <label>Data<input type="date" name="date" required></label>
 <label>Situação<select id="state" name="state"></select></label>
@@ -105,25 +125,37 @@ function drawList(id, items, income) {
     const details = element('div','','entry-details');
     const description = item.description.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const category = entryIcons.find(([pattern]) => pattern.test(description));
-    const icon = element('span',category?.[1] ?? (income ? '💰' : '🧾'),'entry-icon');
+    const investment = item.type === 'investment';
+    const icon = element('span',(investment ? (item.destination === 'reserve' ? '🛟' : '📈') : category?.[1]) ?? (income ? '💰' : '🧾'),'entry-icon');
     icon.setAttribute('aria-hidden','true');
     const entryText = element('div','');
     const date = item.date.slice(8)+'/'+item.date.slice(5,7);
     const status = item.done ? (income ? 'Recebida' : 'Paga') : (income ? 'Prevista' : 'Pendente');
     const metadata = element('small','');
-    metadata.append(element('span',date,'entry-date'),' · '+status);
+    metadata.append(element('span',date,'entry-date'),' · '+(investment ? (item.destination === 'reserve' ? 'Reserva' : 'Investimento')+' · Débito' : status));
     entryText.append(element('strong',item.description),metadata);
     details.append(icon,entryText);
     const right = element('div','','right');
-    const button = element('button',item.done?'Desfazer':(income?'Marcar recebida':'Marcar paga'));
-    button.setAttribute('aria-label',button.textContent+' · '+item.description);
-    button.onclick = () => {
-      item.done = !item.done;
-      save();
-      const replacement = list.children[items.indexOf(item)]?.querySelector('button');
-      replacement?.focus();
-    };
-    right.append(element('strong',money(item.amount)),button);
+    const actions = element('div','','entry-actions');
+    if (!investment) {
+      const check = element('input','');
+      check.type = 'checkbox';
+      check.checked = item.done;
+      check.disabled = !editingEnabled;
+      check.setAttribute('aria-label',(income ? 'Recebida' : 'Paga')+' · '+item.description);
+      check.onchange = () => {
+        item.done = check.checked;
+        save();
+        list.children[items.indexOf(item)]?.querySelector('input')?.focus();
+      };
+      actions.append(check);
+    }
+    const edit = element('button','Editar');
+    edit.disabled = !editingEnabled;
+    edit.setAttribute('aria-label','Editar '+item.description);
+    edit.onclick = () => openEditor(item.type,item);
+    actions.append(edit);
+    right.append(element('strong',money(investment ? -item.amount : item.amount)),actions);
     row.append(details,right);
     list.append(row);
   }
@@ -133,29 +165,55 @@ function render() {
   const expenses = current.filter(item=>item.type==='expense');
   const incomes = current.filter(item=>item.type==='income');
   const sum = items => items.reduce((total,item)=>total+item.amount,0);
-  byId('balance').textContent = money(sum(incomes)-sum(expenses));
+  const investments = current.filter(item => item.type === 'investment');
+  const reserves = entries.filter(item => item.type === 'investment' && item.destination === 'reserve' && item.date.slice(0,7) <= month.value);
+  byId('expenseTotal').textContent = money(sum(expenses));
+  byId('balance').textContent = money(sum(incomes)-sum(expenses)-sum(investments));
+  byId('investmentTotal').textContent = money(sum(investments));
+  byId('reserveTotal').textContent = money(sum(reserves));
   byId('paid').textContent = money(sum(expenses.filter(item=>item.done)));
   byId('pending').textContent = money(sum(expenses.filter(item=>!item.done)));
   byId('forecast').textContent = money(sum(incomes.filter(item=>!item.done)));
+  drawList('investments',investments,false);
   drawList('expenses',expenses,false);
   drawList('incomes',incomes,true);
 }
 const editor = byId('editor');
 const form = byId('entryForm');
 let type = 'expense';
-function openEditor(nextType) {
+let editingId = null;
+let editingEnabled = true;
+function showView(investments) {
+  byId('monthView').hidden = investments;
+  byId('investmentView').hidden = !investments;
+  byId('showMonth').setAttribute('aria-pressed',String(!investments));
+  byId('showInvestments').setAttribute('aria-pressed',String(investments));
+}
+byId('showMonth').onclick = () => showView(false);
+byId('showInvestments').onclick = () => showView(true);
+function openEditor(nextType, item) {
   type = nextType;
   const income = type === 'income';
+  const investment = type === 'investment';
+  editingId = item?.id ?? null;
   form.reset();
-  byId('formTitle').textContent = income?'Registrar entrada':'Registrar gasto';
+  const label = investment ? 'aporte' : income ? 'entrada' : 'gasto';
+  byId('formTitle').textContent = (item ? 'Editar ' : 'Registrar ')+label;
+  byId('destinationField').hidden = !investment;
+  byId('state').closest('label').hidden = investment;
+  form.elements.description.value = item?.description ?? '';
+  form.elements.amount.value = item ? (item.amount/100).toFixed(2) : '';
+  form.elements.destination.value = item?.destination ?? 'reserve';
   form.elements.date.min = months[0]+'-01';
   form.elements.date.max = months.at(-1)+'-31';
-  form.elements.date.value = month.value+'-01';
+  form.elements.date.value = item?.date ?? month.value+'-01';
   byId('state').replaceChildren(new Option(income?'Prevista':'Pendente','open'),new Option(income?'Recebida':'Paga','done'));
+  byId('state').value = item?.done ? 'done' : 'open';
   editor.showModal();
 }
 byId('addExpense').onclick = () => openEditor('expense');
 byId('addIncome').onclick = () => openEditor('income');
+byId('addInvestment').onclick = () => openEditor('investment');
 byId('cancel').onclick = () => editor.close();
 month.onchange = render;
 form.onsubmit = event => {
@@ -164,7 +222,15 @@ form.onsubmit = event => {
   const description = fields.get('description').trim();
   if (!description) { form.elements.description.focus(); return; }
   const date = fields.get('date');
-  entries.push({id:crypto.randomUUID(),type,description,amount:Math.round(Number(fields.get('amount'))*100),date,done:fields.get('state')==='done'});
+  const values = {type,description,amount:Math.round(Number(fields.get('amount'))*100),date,done:type==='investment'||fields.get('state')==='done'};
+  if (type === 'investment') values.destination = fields.get('destination');
+  if (editingId === null) {
+    entries.push({id:crypto.randomUUID(),...values});
+  } else {
+    const item = entries.find(entry => entry.id === editingId);
+    if (!item) { editor.close(); return; }
+    Object.assign(item,values);
+  }
   month.value = date.slice(0,7);
   editor.close();
   save();
@@ -175,8 +241,9 @@ const connectionStatus = byId('connectionStatus');
 const configKey = 'isis-github-v1';
 
 function setEditing(enabled) {
-  for (const id of ['addExpense','addIncome']) byId(id).disabled = !enabled;
-  for (const button of document.querySelectorAll('.row button')) button.disabled = !enabled;
+  editingEnabled = enabled;
+  for (const id of ['addExpense','addIncome','addInvestment']) byId(id).disabled = !enabled;
+  for (const control of document.querySelectorAll('.row button, .row input')) control.disabled = !enabled;
 }
 
 async function connect(repo, token) {
