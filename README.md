@@ -1,6 +1,6 @@
-# Finanças da Isis
+# Diário de uma Apotecária
 
-Painel responsivo e instalável. A demonstração usa valores fictícios de dezembro de 2026 a dezembro de 2027. O saldo projetado soma entradas recebidas e previstas e subtrai as despesas do mês.
+As finanças da Isis num painel responsivo e instalável. A demonstração usa valores fictícios. O mês começa pelas entradas: enquanto não houver nenhuma, o painel mostra que está aguardando as entradas. O saldo projetado soma as entradas recebidas e previstas, subtrai as despesas do mês e o que foi guardado nas caixinhas (e soma o que foi resgatado delas).
 
 ## Publicação
 
@@ -13,11 +13,16 @@ Crie um repositório **privado** para os lançamentos da Isis. Na branch padrão
 ```json
 {
   "version": 1,
-  "entries": []
+  "entries": [],
+  "boxes": []
 }
 ```
 
-Cada lançamento tem `id` único, `type` igual a `expense` ou `income`, `description`, `amount` em centavos inteiros positivos, `date` em AAAA-MM-DD e `done` booleano (pago ou recebido). Para despesas recorrentes e auxílio/diárias previstos, registre uma ocorrência com novo ID em cada mês. A demonstração local não é migrada ao conectar.
+Cada lançamento tem `id` único, `type` igual a `income` (entrada), `expense` (despesa) ou `investment` (movimento de caixinha), `description`, `amount` em centavos inteiros positivos, `date` em AAAA-MM-DD e `done` booleano (pago ou recebido; sempre `true` em movimentos de caixinha). Para despesas recorrentes e auxílio/diárias previstos, registre uma ocorrência com novo ID em cada mês (o app faz isso com "Repetir todo mês até"). A demonstração local não é migrada ao conectar.
+
+Cada caixinha em `boxes` tem `id` único, `name`, `color` (hex), `initial` (quanto já tinha guardado, em centavos) e `goal` (meta em centavos, `0` sem meta). Um movimento de caixinha (`type: "investment"`) tem também `boxId` (o `id` da caixinha) e `direction`: `in` para guardar, `out` para resgatar. O saldo de uma caixinha é `initial` mais os movimentos `in` menos os `out` até o mês.
+
+Aportes antigos sem `boxId` continuam valendo: `destination: "reserve"` conta na caixinha `reserva` e `destination: "investment"` na caixinha `investimentos`. Elas aparecem sozinhas no app e só são gravadas em `boxes` quando editadas ou usadas.
 
 1. Dê à conta GitHub da Isis permissão de escrita no repositório privado e conecte essa conta ao GitHub no ChatGPT ou Codex.
 2. No painel, escolha **Conectar GitHub**. Informe o repositório privado e um token fine-grained restrito a ele com Contents: Read and write. Cole o token somente no painel. Ele fica disponível durante a sessão do navegador.
