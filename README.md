@@ -20,6 +20,8 @@ Crie um repositório **privado** para os lançamentos da Isis. Na branch padrão
 
 Cada lançamento tem `id` único, `type` igual a `income` (entrada), `expense` (despesa) ou `investment` (movimento de caixinha), `description`, `amount` em centavos inteiros positivos, `date` em AAAA-MM-DD e `done` booleano (pago ou recebido; sempre `true` em movimentos de caixinha). Para despesas recorrentes e auxílio/diárias previstos, registre uma ocorrência com novo ID em cada mês (o app faz isso com "Repetir todo mês até"). A demonstração local não é migrada ao conectar.
 
+Lançamentos parcelados têm também `installment` (número da parcela, começando em 1), `installments` (total de parcelas) e `group` (o mesmo ID em todas as parcelas da compra ou do recebimento). Cada parcela é um lançamento normal, um por mês, com o próprio `id`, `amount` e `done`.
+
 Cada caixinha em `boxes` tem `id` único, `name`, `color` (hex), `initial` (quanto já tinha guardado, em centavos) e `goal` (meta em centavos, `0` sem meta). Um movimento de caixinha (`type: "investment"`) tem também `boxId` (o `id` da caixinha) e `direction`: `in` para guardar, `out` para resgatar. O saldo de uma caixinha é `initial` mais os movimentos `in` menos os `out` até o mês.
 
 Aportes antigos sem `boxId` continuam valendo: `destination: "reserve"` conta na caixinha `reserva` e `destination: "investment"` na caixinha `investimentos`. Elas aparecem sozinhas no app e só são gravadas em `boxes` quando editadas ou usadas.
