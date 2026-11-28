@@ -27,7 +27,9 @@ Cada caixinha em `boxes` tem `id` único, `name`, `color` (hex), `initial` (quan
 Aportes antigos sem `boxId` continuam valendo: `destination: "reserve"` conta na caixinha `reserva` e `destination: "investment"` na caixinha `investimentos`. Elas aparecem sozinhas no app e só são gravadas em `boxes` quando editadas ou usadas.
 
 1. Dê à conta GitHub da Isis permissão de escrita no repositório privado e conecte essa conta ao GitHub no ChatGPT ou Codex.
-2. No painel, escolha **Conectar GitHub**. Informe o repositório privado e um token fine-grained restrito a ele com Contents: Read and write. Cole o token somente no painel. Ele fica disponível durante a sessão do navegador.
+2. No painel, escolha **Conectar GitHub**. Informe o repositório privado e um token fine-grained restrito a ele com Contents: Read and write. Cole o token somente no painel. A conexão fica guardada naquele aparelho e o app já abre conectado nas próximas vezes.
+
+   Para conectar outros aparelhos sem digitar o token: toque no indicador de sincronização (canto superior direito) e use **Copiar link de acesso**. Abra esse link uma vez em cada aparelho. O token vai na parte do link depois do `#`, que não é enviada ao servidor do site e é apagada da barra de endereço ao abrir. Mesmo assim, quem tiver o link pode ver e alterar os lançamentos: compartilhe só com quem pode. Para cortar o acesso de todos os links, revogue o token no GitHub e gere outro. Nunca coloque o token no código deste repositório público: o GitHub detecta e revoga tokens publicados.
 3. No chat, peça para ler e editar `data/financas.json` na branch padrão do repositório privado. Peça que use o SHA atual ao gravar e preserve os IDs existentes. Se o ambiente escrever em branch separada, faça merge para a branch padrão para o app receber as mudanças.
 4. O app grava mudanças como commits. Ele consulta o GitHub ao voltar à tela ou ao clicar em **Sincronizar**, e mescla alterações simultâneas por ID. O navegador guarda uma cópia local para preservar alterações pendentes durante interrupções de conexão.
 

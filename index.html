@@ -354,6 +354,23 @@ dialog[open]{animation:up .22s ease-out}
   </div>
 </form></dialog>
 
+<dialog id="linked"><div class="sheet">
+  <div class="grab" aria-hidden="true"></div>
+  <h2 class="disp">Conectado ao GitHub</h2>
+  <p id="linkedRepo"></p>
+  <button type="button" class="btn primary" id="syncNow">Sincronizar agora</button>
+  <div class="field">Link para outros aparelhos
+    <input id="accessLink" readonly>
+  </div>
+  <p>Abra esse link uma vez em cada celular ou computador e ele já entra conectado. Quem tiver o link vê e altera os lançamentos: mande só para quem pode.</p>
+  <button type="button" class="btn" id="copyLink">Copiar link de acesso</button>
+  <div class="btns">
+    <button type="button" class="btn danger" id="disconnect">Desconectar este aparelho</button>
+    <span class="grow"></span>
+    <button type="button" class="btn" id="closeLinked">Fechar</button>
+  </div>
+</div></dialog>
+
 <dialog id="connection"><form class="sheet" id="credentials">
   <div class="grab" aria-hidden="true"></div>
   <h2 class="disp">Conectar GitHub</h2>
@@ -877,7 +894,27 @@ $('boxForm').onsubmit = e => {
 
 /* ---------- GitHub ---------- */
 const connection = $('connection'), credentials = $('credentials'), connectionStatus = $('connectionStatus');
-const configKey = 'isis-github-v1';
+/* A conexão fica guardada neste aparelho (localStorage), então o app abre já conectado.
+   Para outros aparelhos: link com #acesso=… — a parte depois do # nunca vai para o servidor do site. */
+const configKey = 'isis-github-v2';
+let currentConfig = null;
+function loadConfig(){
+  try { const c = JSON.parse(localStorage.getItem(configKey)); if (c?.repo && c?.token) return c; } catch {}
+  try { const c = JSON.parse(sessionStorage.getItem('isis-github-v1')); if (c?.repo && c?.token) return c; } catch {}
+  return null;
+}
+function storeConfig(c){ try { localStorage.setItem(configKey, JSON.stringify(c)); } catch {} try { sessionStorage.removeItem('isis-github-v1'); } catch {} }
+const b64url = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64url = t => decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+function configFromHash(){
+  const m = location.hash.match(/^#acesso=([A-Za-z0-9_-]+)$/);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search); // tira o token da barra de endereço
+  try { const c = JSON.parse(unb64url(m[1])); if (c?.repo && c?.token) return {repo:c.repo, token:c.token}; } catch {}
+  toast('Link de acesso inválido.');
+  return null;
+}
+const accessLink = c => location.origin + location.pathname + '#acesso=' + b64url(JSON.stringify({repo:c.repo, token:c.token}));
 function setSync(state, text, detail){
   $('sync').dataset.state = state; $('syncText').textContent = text;
   if (detail) $('notice').textContent = detail;
@@ -917,9 +954,33 @@ function useData(d){
   if (!Array.isArray(d.boxes)) d.boxes = [];
   data = d; render();
 }
-$('sync').onclick = async () => {
-  if (sync) { await sync.salvarAgora(); if (!sync.pendente && await sync.conferir() === false) toast('Tudo em dia'); return; }
+$('sync').onclick = () => {
+  if (sync && currentConfig) {
+    $('linkedRepo').textContent = 'Lançamentos em ' + currentConfig.repo + '.';
+    $('accessLink').value = accessLink(currentConfig);
+    $('disconnect').textContent = 'Desconectar este aparelho'; $('disconnect').classList.remove('confirm');
+    $('linked').showModal(); return;
+  }
   connectionStatus.textContent = ''; connection.showModal();
+};
+$('syncNow').onclick = async () => {
+  $('linked').close();
+  await sync.salvarAgora(); if (!sync.pendente && await sync.conferir() === false) toast('Tudo em dia');
+};
+$('copyLink').onclick = async () => {
+  const input = $('accessLink');
+  try { await navigator.clipboard.writeText(input.value); toast('Link copiado'); }
+  catch { input.focus(); input.select(); toast('Selecionei o link: copie com o menu do aparelho'); }
+};
+$('accessLink').onfocus = e => e.target.select();
+$('closeLinked').onclick = () => $('linked').close();
+$('linked').addEventListener('click', e => { if (e.target === $('linked')) $('linked').close(); });
+$('disconnect').onclick = () => {
+  const btn = $('disconnect');
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Toque de novo para desconectar'; return; }
+  if (sync?.pendente) { toast('Ainda salvando: espere ficar "Salvo" e tente de novo.'); return; }
+  try { localStorage.removeItem(configKey); } catch {}
+  sync?.esquecer(); location.reload();
 };
 $('closeConnection').onclick = () => connection.close();
 credentials.onsubmit = async event => {
@@ -930,7 +991,7 @@ credentials.onsubmit = async event => {
   submit.disabled = true; connectionStatus.textContent = 'Conectando…'; setEditing(false);
   try {
     await connect(repo, token);
-    sessionStorage.setItem(configKey, JSON.stringify({repo, token}));
+    currentConfig = {repo, token}; storeConfig(currentConfig);
     credentials.reset(); connection.close();
   } catch (error) { connectionStatus.textContent = error.message; }
   finally { submit.disabled = false; setEditing(true); }
@@ -939,15 +1000,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 window.addEventListener('online', async () => { await sync?.salvarAgora(); await sync?.conferir(); });
 
 render();
-try {
-  const config = JSON.parse(sessionStorage.getItem(configKey));
+{
+  const fromLink = configFromHash();
+  const config = fromLink ?? loadConfig();
   if (config) {
     setSync('busy','Conectando…'); setEditing(false);
     connect(config.repo, config.token)
-      .catch(error => { setSync('error','Conectar GitHub', error.message+' Modo demonstração.'); })
+      .then(() => { currentConfig = config; storeConfig(config); if (fromLink) toast('Aparelho conectado'); })
+      .catch(error => {
+        if (fromLink) { connection.showModal(); connectionStatus.textContent = error.message; }
+        setSync('error','Conectar GitHub', error.message+' Modo demonstração.');
+      })
       .finally(() => setEditing(true));
   }
-} catch {}
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(console.error);
 </script>
 </body>
