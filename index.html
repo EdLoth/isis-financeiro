@@ -923,7 +923,9 @@ function setEditing(enabled){ editingEnabled = enabled; render(); }
 async function connect(repo, token){
   const headers = {Authorization:'Bearer '+token, Accept:'application/vnd.github+json'};
   const response = await fetch('https://api.github.com/repos/'+repo, {headers, cache:'no-store'});
-  if (!response.ok) throw new Error('Confira o token e o acesso ao repositório.');
+  if (response.status === 401) throw new Error('Token inválido ou vencido. Gere outro no GitHub e cole aqui.');
+  if (response.status === 404 || response.status === 403) throw new Error('Não encontrei '+repo+'. Confira se o repositório existe e se o token tem acesso a ele (no GitHub: o token → Edit → Repository access).');
+  if (!response.ok) throw new Error('GitHub respondeu '+response.status+'. Tente de novo em instantes.');
   const metadata = await response.json();
   if (metadata.visibility !== 'private') throw new Error(metadata.full_name.toLowerCase()==='edloth/isis-financeiro'
     ? 'Esse é o repositório do site, que é público. Crie um repositório privado só para os lançamentos (ex.: EdLoth/isis-financeiro-dados) e informe ele aqui.'
