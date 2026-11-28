@@ -869,7 +869,7 @@ $('boxForm').onsubmit = e => {
    "App da Web" com acesso "Qualquer pessoa"). O app lê com GET e grava com POST: sem token, sem
    tela de conexão. Alterações feitas ao mesmo tempo em dois aparelhos (ou à mão na planilha) são
    juntadas campo a campo antes de gravar (Sync.mesclar3); no mesmo campo vale este aparelho. */
-const SHEET_URL = '';
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbx-dB5YvqChVC6-YRcEAcp2asS_Jio09207J-81rha4ECoUIg_mZywLRPwr4RjuBiW1/exec';
 const clone = v => JSON.parse(JSON.stringify(v));
 function criarPlanilha(url, {aoDados, aoStatus}){
   const CACHE = 'isis-planilha-cache-v1';
