@@ -1,13 +1,24 @@
 /* Diário de uma Apotecária — script da planilha (Google Apps Script)
    Cole este código em Extensões → Apps Script e implante como "App da Web"
    (Executar como: Eu · Quem pode acessar: Qualquer pessoa).
-   O app lê os dados com GET e grava com POST. As abas "Lançamentos" e "Caixinhas"
-   são criadas sozinhas e podem ser editadas à mão também. */
+   O app lê os dados com GET e grava com POST. As abas "Lançamentos", "Caixinhas" e "Config"
+   são criadas sozinhas. Lançamentos e Caixinhas podem ser editadas à mão; a aba Config guarda,
+   em JSON, o resto (categorias, metas e o que vier depois), então o app pode ganhar recursos
+   novos sem precisar trocar este script.
+   Versão 2. Ao trocar o código: Implantar → Gerenciar implantações → editar (lápis) →
+   Versão: Nova versão → Implantar. O endereço continua o mesmo. */
+
+const VERSAO = 2;
 
 const ABA_LANC = 'Lançamentos';
 const ABA_CX = 'Caixinhas';
-const COL_LANC = ['id', 'tipo', 'descricao', 'valor', 'data', 'pago', 'caixinha', 'movimento', 'parcela', 'de', 'grupo', 'destino'];
-const COL_CX = ['id', 'nome', 'cor', 'ja_guardado', 'meta'];
+const ABA_CFG = 'Config';
+const COL_LANC = ['id', 'tipo', 'descricao', 'valor', 'data', 'pago', 'caixinha', 'movimento', 'parcela', 'de', 'grupo', 'destino', 'categoria', 'outros'];
+const COL_CX = ['id', 'nome', 'cor', 'ja_guardado', 'meta', 'outros'];
+const COL_CFG = ['chave', 'valor_json'];
+const CAMPOS_LANC = ['id', 'type', 'description', 'amount', 'date', 'done', 'boxId', 'direction', 'installment', 'installments', 'group', 'destination', 'category'];
+const CAMPOS_CX = ['id', 'name', 'color', 'initial', 'goal'];
+const FIXOS = ['version', 'scriptVersion', 'entries', 'boxes'];
 const TIPO = { income: 'entrada', expense: 'despesa', investment: 'caixinha' };
 const TIPO_APP = { entrada: 'income', despesa: 'expense', caixinha: 'investment', income: 'income', expense: 'expense', investment: 'investment' };
 
@@ -35,7 +46,7 @@ function responder(fn) {
 function aba(nome, colunas) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(nome) || ss.insertSheet(nome);
-  if (sh.getLastRow() === 0 || sh.getRange(1, 1).getValue() !== colunas[0]) {
+  if (sh.getLastRow() === 0 || sh.getRange(1, 1, 1, colunas.length).getValues()[0].join('|') !== colunas.join('|')) {
     sh.getRange(1, 1, 1, colunas.length).setValues([colunas]).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
@@ -57,6 +68,17 @@ function centavos(v) {
   return Math.round(Number(s) * 100) || 0;
 }
 const sim = v => v === true || /^(true|sim|verdadeiro|x|1)$/i.test(String(v).trim());
+/* campos que o app manda e que não têm coluna própria vão juntos, em JSON, na coluna "outros" */
+function outros(obj, conhecidos) {
+  const o = {};
+  Object.keys(obj).forEach(k => { if (conhecidos.indexOf(k) < 0 && obj[k] !== undefined) o[k] = obj[k]; });
+  return Object.keys(o).length ? JSON.stringify(o) : '';
+}
+function juntar(obj, json) {
+  if (vazio(json)) return obj;
+  try { const o = JSON.parse(json); Object.keys(o).forEach(k => { if (!(k in obj)) obj[k] = o[k]; }); } catch (e) {}
+  return obj;
+}
 
 function ler() {
   const entries = linhas(aba(ABA_LANC, COL_LANC), COL_LANC.length).map(r => {
@@ -72,13 +94,20 @@ function ler() {
     if (!vazio(r[7])) e.direction = /^(resgatar|out)$/i.test(String(r[7]).trim()) ? 'out' : 'in';
     if (!vazio(r[8])) { e.installment = Number(r[8]); e.installments = Number(r[9]); e.group = String(r[10]).trim(); }
     if (!vazio(r[11])) e.destination = String(r[11]).trim();
-    return e;
+    if (!vazio(r[12])) e.category = String(r[12]).trim();
+    return juntar(e, r[13]);
   });
-  const boxes = linhas(aba(ABA_CX, COL_CX), COL_CX.length).map(r => ({
+  const boxes = linhas(aba(ABA_CX, COL_CX), COL_CX.length).map(r => juntar({
     id: String(r[0]).trim(), name: String(r[1]), color: String(r[2] || '#81d8d0').trim(),
     initial: centavos(r[3]), goal: centavos(r[4]),
-  }));
-  return { version: 1, entries, boxes };
+  }, r[5]));
+  const saida = { version: 1, scriptVersion: VERSAO, entries: entries, boxes: boxes };
+  linhas(aba(ABA_CFG, COL_CFG), COL_CFG.length).forEach(r => {
+    const k = String(r[0]).trim();
+    if (FIXOS.indexOf(k) >= 0) return;
+    try { saida[k] = JSON.parse(r[1]); } catch (e) {}
+  });
+  return saida;
 }
 
 function escrever(sh, n, linhasNovas, formatos) {
@@ -98,6 +127,7 @@ function gravar(d) {
     e.id, TIPO[e.type] || e.type, e.description || '', (e.amount || 0) / 100, e.date || '', !!e.done,
     e.boxId || '', e.direction ? (e.direction === 'out' ? 'resgatar' : 'guardar') : '',
     e.installment || '', e.installments || '', e.group || '', e.destination || '',
+    e.category || '', outros(e, CAMPOS_LANC),
   ]), qtd => {
     lanc.getRange(2, 4, qtd, 1).setNumberFormat('#,##0.00');
     lanc.getRange(2, 5, qtd, 1).setNumberFormat('@'); // data como texto AAAA-MM-DD
@@ -106,7 +136,13 @@ function gravar(d) {
   if (fim > 1) lanc.getRange(2, 6, fim - 1, 1).insertCheckboxes();
 
   const cx = aba(ABA_CX, COL_CX);
-  escrever(cx, COL_CX.length, (d.boxes || []).map(b => [b.id, b.name, b.color || '', (b.initial || 0) / 100, (b.goal || 0) / 100]), qtd => {
+  escrever(cx, COL_CX.length, (d.boxes || []).map(b => [b.id, b.name, b.color || '', (b.initial || 0) / 100, (b.goal || 0) / 100, outros(b, CAMPOS_CX)]), qtd => {
     cx.getRange(2, 4, qtd, 2).setNumberFormat('#,##0.00');
+  });
+
+  const cfg = aba(ABA_CFG, COL_CFG);
+  const chaves = Object.keys(d).filter(k => FIXOS.indexOf(k) < 0 && d[k] !== undefined);
+  escrever(cfg, COL_CFG.length, chaves.map(k => [k, JSON.stringify(d[k])]), qtd => {
+    cfg.getRange(2, 2, qtd, 1).setNumberFormat('@');
   });
 }
