@@ -8,7 +8,7 @@ Em Settings → Pages, selecione Deploy from a branch, a branch padrão e a past
 
 ## Dados compartilhados entre o app e o chat
 
-Crie um repositório **privado** para os lançamentos da Isis. Na branch padrão dele, crie `data/financas.json` com:
+Crie um repositório **privado** para os lançamentos da Isis (pode ficar vazio: na primeira conexão o app cria `data/financas.json` sozinho). O arquivo tem este formato:
 
 ```json
 {
