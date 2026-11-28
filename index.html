@@ -253,7 +253,7 @@ dialog[open]{animation:up .22s ease-out}
 <header class="top"><div class="wrap">
   <div class="brand"><span class="mark"><svg class="i"><use href="#i-flask"/></svg></span>
     <h1 class="name disp">Diário de uma Apotecária<small>finanças da Isis</small></h1></div>
-  <button class="sync" id="sync" data-state="demo"><span class="dot"></span><span id="syncText">Conectar GitHub</span></button>
+  <button class="sync" id="sync" data-state="demo"><span class="dot"></span><span id="syncText">Demonstração</span></button>
 </div></header>
 
 <main class="wrap">
@@ -352,34 +352,6 @@ dialog[open]{animation:up .22s ease-out}
     <button type="button" class="btn" id="boxCancel">Cancelar</button>
     <button type="submit" class="btn primary">Salvar</button>
   </div>
-</form></dialog>
-
-<dialog id="linked"><div class="sheet">
-  <div class="grab" aria-hidden="true"></div>
-  <h2 class="disp">Conectado ao GitHub</h2>
-  <p id="linkedRepo"></p>
-  <button type="button" class="btn primary" id="syncNow">Sincronizar agora</button>
-  <div class="field">Link para outros aparelhos
-    <input id="accessLink" readonly>
-  </div>
-  <p>Abra esse link uma vez em cada celular ou computador e ele já entra conectado. Quem tiver o link vê e altera os lançamentos: mande só para quem pode.</p>
-  <button type="button" class="btn" id="copyLink">Copiar link de acesso</button>
-  <div class="btns">
-    <button type="button" class="btn danger" id="disconnect">Desconectar este aparelho</button>
-    <span class="grow"></span>
-    <button type="button" class="btn" id="closeLinked">Fechar</button>
-  </div>
-</div></dialog>
-
-<dialog id="connection"><form class="sheet" id="credentials">
-  <div class="grab" aria-hidden="true"></div>
-  <h2 class="disp">Chave de acesso</h2>
-  <p>Cole a chave de acesso deste aparelho. Ela fica guardada só neste navegador e não é pedida de novo.</p>
-  <label class="field">Chave (token do GitHub)<input name="token" type="password" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label>
-  <p id="connectionStatus" role="status"></p>
-  <div class="btns"><span class="grow"></span>
-    <button type="button" class="btn" id="closeConnection">Cancelar</button>
-    <button type="submit" class="btn primary">Conectar</button></div>
 </form></dialog>
 
 <div class="toast" id="toast" role="status"></div>
@@ -892,167 +864,132 @@ $('boxForm').onsubmit = e => {
   bdlg.close(); save((editingBox?'edita caixinha ':'cria caixinha ')+name); toast(editingBox?'Caixinha atualizada':'Caixinha criada');
 };
 
-/* ---------- GitHub ---------- */
-const connection = $('connection'), credentials = $('credentials'), connectionStatus = $('connectionStatus');
-/* Igual ao app do Eduardo: o repositório dos dados é fixo e o app só pede a chave (token), uma vez por
-   aparelho. A chave fica no localStorage. Para outros aparelhos: link com #acesso=… (a parte depois do #
-   nunca vai para o servidor do site e é apagada da barra de endereço ao abrir). */
-const DATA_REPO = 'EdLoth/isis-financeiro-dados';
-const configKey = 'isis-github-v2';
-let currentConfig = null;
-/* Tokens do GitHub só têm letras, números e _. Tira espaços, quebras de linha e caracteres invisíveis
-   que o teclado ou a área de transferência do celular colocam (no Safari eles viram "Type error"). */
-const cleanToken = t => String(t ?? '').replace(/[^A-Za-z0-9_]/g, '');
-function loadConfig(){
-  for (const read of [() => localStorage.getItem(configKey), () => sessionStorage.getItem('isis-github-v1')]) {
-    try { const c = JSON.parse(read()); const token = cleanToken(c?.token); if (token) return {token}; } catch {}
+/* ---------- Planilha do Google ----------
+   Os dados ficam numa planilha do Google Sheets, servida por um script (planilha.gs, implantado como
+   "App da Web" com acesso "Qualquer pessoa"). O app lê com GET e grava com POST: sem token, sem
+   tela de conexão. Alterações feitas ao mesmo tempo em dois aparelhos (ou à mão na planilha) são
+   juntadas campo a campo antes de gravar (Sync.mesclar3); no mesmo campo vale este aparelho. */
+const SHEET_URL = '';
+const clone = v => JSON.parse(JSON.stringify(v));
+function criarPlanilha(url, {aoDados, aoStatus}){
+  const CACHE = 'isis-planilha-cache-v1';
+  let base = null, local = null, sujo = false, salvando = false, timer = null, retry = null;
+  const status = (s,d) => { try { aoStatus(s,d); } catch {} };
+  const guardarCache = () => { try { localStorage.setItem(CACHE, JSON.stringify({base, local:Sync.limpar(local), sujo})); } catch {} };
+  const lerCache = () => { try { return JSON.parse(localStorage.getItem(CACHE)); } catch { return null; } };
+  const erroRede = () => Object.assign(new Error('Sem conexão com a planilha. As alterações ficam guardadas neste aparelho e são enviadas quando a internet voltar.'), {rede:true});
+  async function resposta(r){
+    if (!r.ok) throw Object.assign(new Error('A planilha respondeu '+r.status+'. Tente de novo em instantes.'), {rede:true});
+    let j; try { j = await r.json(); } catch { throw new Error('A planilha não respondeu com dados. Confira se o script foi implantado como App da Web com acesso "Qualquer pessoa".'); }
+    if (j.erro) throw new Error('Erro na planilha: '+j.erro);
+    if (j.version !== 1 || !Array.isArray(j.entries)) throw new Error('A planilha respondeu num formato inesperado.');
+    if (!Array.isArray(j.boxes)) j.boxes = [];
+    return j;
   }
-  return null;
-}
-function storeConfig(c){ try { localStorage.setItem(configKey, JSON.stringify({token:c.token})); } catch {} try { sessionStorage.removeItem('isis-github-v1'); } catch {} }
-const b64url = t => btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const unb64url = t => { t = t.replace(/-/g,'+').replace(/_/g,'/'); while (t.length % 4) t += '='; return atob(t); };
-function configFromHash(){
-  const m = location.hash.match(/^#(acesso|token)=([A-Za-z0-9_\-=%]+)/);
-  if (!m) return null;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch {} // tira o token da barra de endereço
-  let token = '';
-  if (m[1] === 'token') token = cleanToken(decodeURIComponent(m[2]));
-  else { try { token = cleanToken(JSON.parse(unb64url(decodeURIComponent(m[2]))).token); } catch {} }
-  if (token) return {token};
-  toast('Link de acesso inválido.');
-  return null;
-}
-const accessLink = c => location.origin + location.pathname + '#acesso=' + b64url(JSON.stringify({token:c.token}));
-/* fetch que transforma falha de rede (TypeError) numa mensagem que dá para entender */
-async function gh(url, options){
-  try { return await fetch(url, options); }
-  catch (e) {
-    const err = new Error('Não consegui falar com o GitHub. Confira a internet e tente de novo. (detalhe: '+(e?.message || e)+')');
-    err.network = true; throw err;
+  async function baixar(){
+    let r; try { r = await fetch(url+(url.includes('?')?'&':'?')+'t='+Date.now(), {cache:'no-store'}); } catch { throw erroRede(); }
+    return resposta(r);
   }
+  async function enviar(d){
+    // text/plain evita a checagem prévia de CORS, que o Apps Script não responde
+    let r; try { r = await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(d)}); } catch { throw erroRede(); }
+    return resposta(r);
+  }
+  const agendar = ms => { clearTimeout(timer); timer = setTimeout(salvar, ms); };
+  async function carregar(){
+    const c = lerCache();
+    let remoto = null;
+    try { remoto = await baixar(); }
+    catch (e) { if (!e.rede || !c) throw e; }
+    if (remoto && c?.sujo) { base = remoto; local = Sync.mesclar3(c.base, c.local, remoto); sujo = true; agendar(300); }
+    else if (remoto) { base = remoto; local = clone(remoto); sujo = false; }
+    else { base = c.base; local = c.local; sujo = !!c.sujo; status('offline'); if (sujo) retry = setTimeout(salvar, 8000); }
+    guardarCache();
+    return local;
+  }
+  function alterou(){ sujo = true; guardarCache(); status('pendente'); agendar(1200); }
+  async function salvar(){
+    clearTimeout(timer); clearTimeout(retry);
+    if (salvando || !sujo) return;
+    salvando = true; status('salvando');
+    try {
+      const foto = clone(Sync.limpar(local));
+      const remoto = await baixar();
+      const final = Sync.igual(remoto, base) ? foto : Sync.mesclar3(base, foto, remoto);
+      const gravado = await enviar(final);
+      const agora = Sync.limpar(local), mexeu = !Sync.igual(agora, foto);
+      base = gravado;
+      if (!Sync.igual(gravado, foto)) { local = mexeu ? Sync.mesclar3(foto, agora, gravado) : clone(gravado); aoDados(local); }
+      sujo = mexeu; guardarCache();
+      status(sujo ? 'pendente' : 'salvo');
+      if (sujo) agendar(500);
+    } catch (e) {
+      status('erro', e);
+      if (e.rede) retry = setTimeout(salvar, 8000);
+    } finally { salvando = false; }
+  }
+  async function conferir(){
+    if (salvando || sujo || !base) return false;
+    let remoto; try { remoto = await baixar(); } catch (e) { if (!e.rede) status('erro', e); return false; }
+    if (salvando || sujo || Sync.igual(remoto, base)) return false;
+    base = remoto; local = clone(remoto); guardarCache(); aoDados(local); status('atualizado');
+    return true;
+  }
+  return { carregar, alterou, salvarAgora: salvar, conferir, get pendente(){ return sujo || salvando; } };
 }
 function setSync(state, text, detail){
   $('sync').dataset.state = state; $('syncText').textContent = text;
   if (detail) $('notice').textContent = detail;
 }
 function setEditing(enabled){ editingEnabled = enabled; render(); }
-async function connect(rawToken){
-  const token = cleanToken(rawToken);
-  if (token.length < 20) throw new Error('Essa chave está incompleta. Copie o token inteiro do GitHub e cole aqui.');
-  const headers = {Authorization:'Bearer '+token, Accept:'application/vnd.github+json'};
-  const response = await gh('https://api.github.com/repos/'+DATA_REPO, {headers, cache:'no-store'});
-  if (response.status === 401) throw new Error('Chave inválida ou vencida. Gere outro token no GitHub e cole aqui.');
-  if (response.status === 404 || response.status === 403) throw new Error('A chave não tem acesso aos lançamentos. No GitHub, abra o token → Edit → Repository access e marque isis-financeiro-dados, com Contents: Read and write.');
-  if (!response.ok) throw new Error('O GitHub respondeu '+response.status+'. Tente de novo em instantes.');
-  const metadata = await response.json();
-  await ensureDataFile(metadata, headers);
-  const client = Sync.criar({
-    repo:metadata.full_name, arquivo:'data/financas.json', ramo:metadata.default_branch, token,
-    ler: key => localStorage.getItem(key),
-    guardar: (key,value) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key,value),
+function useData(d){
+  if (d.version !== 1 || !Array.isArray(d.entries)) throw new Error('Dados da planilha inválidos.');
+  if (!Array.isArray(d.boxes)) d.boxes = [];
+  data = d; render();
+}
+async function conectar(){
+  const client = criarPlanilha(SHEET_URL, {
     aoDados: useData,
     aoStatus(state, detail){
       const map = {
         pendente:['busy','Salvando…','Alterações pendentes neste aparelho.'],
-        salvando:['busy','Salvando…','Salvando no GitHub…'],
-        salvo:['ok','Salvo','Alterações salvas no GitHub.'],
-        atualizado:['ok','Atualizado','Dados atualizados do GitHub.'],
-        offline:['error','Sem conexão',detail],
+        salvando:['busy','Salvando…','Salvando na planilha…'],
+        salvo:['ok','Salvo','Tudo salvo na planilha.'],
+        atualizado:['ok','Atualizado','Dados atualizados da planilha.'],
+        offline:['error','Sem internet','Sem internet: mostrando a última versão vista neste aparelho.'],
         erro:['error','Erro',detail?.message],
       }[state];
       if (!map) return;
+      if (state==='erro' && detail?.rede) map[1] = 'Sem internet';
       setSync(...map);
-      if (state==='erro' && detail?.tipo==='chave') { connectionStatus.textContent = 'A chave deixou de funcionar (venceu ou foi apagada). Cole uma nova: o que você alterou está guardado e será enviado.'; if (!connection.open) connection.showModal(); return; }
-      if (state==='erro' && detail?.message) toast(detail.message);
+      if (state==='erro' && detail?.message && !detail.rede) toast(detail.message);
     }
   });
-  useData(await client.carregar());
-  sync = client;
-  setSync(client.pendente?'busy':'ok', client.pendente?'Salvando…':'Sincronizado', 'Conectado ao GitHub.');
-}
-/* Repositório novo (até vazio): cria data/financas.json sozinho na primeira conexão. */
-async function ensureDataFile(metadata, headers){
-  const url = 'https://api.github.com/repos/'+metadata.full_name+'/contents/data/financas.json';
-  const got = await gh(url+'?ref='+encodeURIComponent(metadata.default_branch), {headers, cache:'no-store'});
-  if (got.ok) return;
-  if (got.status !== 404) throw new Error('Não consegui ler o repositório (GitHub respondeu '+got.status+').');
-  const content = btoa(JSON.stringify({version:1, entries:[], boxes:[]}, null, 2)+'\n');
-  const put = body => gh(url, {method:'PUT', headers:{...headers,'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  let r = await put({message:'app: cria arquivo de lançamentos', content, branch:metadata.default_branch});
-  if (r.status === 404 || r.status === 422) r = await put({message:'app: cria arquivo de lançamentos', content}); // repositório vazio, sem branch ainda
-  if (r.status === 403 || r.status === 404) throw new Error('O token não tem permissão de escrita nesse repositório. No token, dê acesso a ele com Contents: Read and write.');
-  if (!r.ok) throw new Error('Não consegui criar o arquivo de lançamentos (GitHub respondeu '+r.status+').');
-}
-function useData(d){
-  if (d.version !== 1 || !Array.isArray(d.entries)) throw new Error('Arquivo de lançamentos inválido.');
-  if (!Array.isArray(d.boxes)) d.boxes = [];
-  data = d; render();
-}
-$('sync').onclick = () => {
-  if (sync && currentConfig) {
-    $('linkedRepo').textContent = 'Lançamentos em ' + DATA_REPO + '.';
-    $('accessLink').value = accessLink(currentConfig);
-    $('disconnect').textContent = 'Desconectar este aparelho'; $('disconnect').classList.remove('confirm');
-    $('linked').showModal(); return;
-  }
-  connectionStatus.textContent = ''; connection.showModal();
-};
-$('syncNow').onclick = async () => {
-  $('linked').close();
-  await sync.salvarAgora(); if (!sync.pendente && await sync.conferir() === false) toast('Tudo em dia');
-};
-$('copyLink').onclick = async () => {
-  const input = $('accessLink');
-  try { await navigator.clipboard.writeText(input.value); toast('Link copiado'); }
-  catch { input.focus(); input.select(); toast('Selecionei o link: copie com o menu do aparelho'); }
-};
-$('accessLink').onfocus = e => e.target.select();
-$('closeLinked').onclick = () => $('linked').close();
-$('linked').addEventListener('click', e => { if (e.target === $('linked')) $('linked').close(); });
-$('disconnect').onclick = () => {
-  const btn = $('disconnect');
-  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Toque de novo para desconectar'; return; }
-  if (sync?.pendente) { toast('Ainda salvando: espere ficar "Salvo" e tente de novo.'); return; }
-  try { localStorage.removeItem(configKey); } catch {}
-  sync?.esquecer(); location.reload();
-};
-$('closeConnection').onclick = () => connection.close();
-credentials.onsubmit = async event => {
-  event.preventDefault();
-  const fields = new FormData(credentials);
-  const token = cleanToken(fields.get('token'));
-  const submit = credentials.querySelector('button[type=submit]');
-  submit.disabled = true; connectionStatus.textContent = 'Conectando…'; setEditing(false);
+  setSync('busy','Carregando…');
+  if (!sync) { data = {version:1, entries:[], boxes:[]}; } // não mostrar os dados de exemplo enquanto carrega
+  setEditing(false);
   try {
-    if (sync) { try { await sync.salvarAgora(); } catch {} sync = null; }
-    await connect(token);
-    currentConfig = {token}; storeConfig(currentConfig);
-    credentials.reset(); connection.close();
-  } catch (error) { connectionStatus.textContent = error.message; }
-  finally { submit.disabled = false; setEditing(true); }
+    useData(await client.carregar());
+    sync = client;
+    if (!client.pendente) setSync('ok','Salvo','Dados da planilha.');
+  } catch (e) {
+    setSync('error','Tentar de novo', e.message);
+    toast(e.message);
+  } finally { setEditing(true); }
+}
+$('sync').onclick = async () => {
+  if (!SHEET_URL) { toast('Modo demonstração: a planilha ainda não foi ligada.'); return; }
+  if (!sync) return conectar();
+  await sync.salvarAgora();
+  if (!sync.pendente && await sync.conferir() === false) toast('Tudo em dia');
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync?.conferir(); });
-window.addEventListener('online', async () => { await sync?.salvarAgora(); await sync?.conferir(); });
+window.addEventListener('online', async () => { if (!sync) return SHEET_URL && conectar(); await sync.salvarAgora(); await sync.conferir(); });
+setInterval(() => { if (!document.hidden) sync?.conferir(); }, 45000); // outro aparelho pode ter mudado algo
 
 render();
-{
-  const fromLink = configFromHash();
-  const config = fromLink ?? loadConfig();
-  if (!config) { connectionStatus.textContent = ''; connection.showModal(); }
-  if (config) {
-    setSync('busy','Conectando…'); setEditing(false);
-    // guarda a chave do link mesmo se a rede falhar agora: na próxima abertura tenta de novo
-    if (fromLink) storeConfig(config);
-    connect(config.token)
-      .then(() => { currentConfig = config; storeConfig(config); if (fromLink) toast('Aparelho conectado'); })
-      .catch(error => {
-        if (!error.network) { connection.showModal(); connectionStatus.textContent = error.message; }
-        setSync('error','Conectar GitHub', error.message);
-      })
-      .finally(() => setEditing(true));
-  }
-}
+if (SHEET_URL) conectar();
+else setSync('demo','Demonstração','Modo demonstração · dados fictícios.');
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(console.error);
 </script>
 </body>

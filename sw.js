@@ -1,4 +1,4 @@
-const cacheName = 'isis-shell-v8';
+const cacheName = 'isis-shell-v9';
 const fontCache = 'isis-fonts-v1';
 const shell = ['./', './index.html', './sync.js', './manifest.webmanifest', './icon-192.png', './icon.png'];
 self.addEventListener('install', event => {
